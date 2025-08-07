@@ -1,5 +1,5 @@
 push:
-	rsync -aHSvP --exclude '__pycache__/' ${RSYNC_ARGS} pybmr/ root@intel-02.internal:/mnt/k8s-develcraft-home-assistant/config/pybmr/
+	rsync -aHSvP --exclude '__pycache__/' ${RSYNC_ARGS} pybmr/ root@intel-02.lan:/mnt/k8s-develcraft-home-assistant/config/pybmr/
 
 test:
 	tox
