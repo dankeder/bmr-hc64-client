@@ -1,6 +1,8 @@
-# PyBmr
+# bmr-hc64-client
 
 Python library for communication with BMR HC64 Heating Controller units.
+
+This is a fork of [slesinger/pybmr](https://github.com/slesinger/pybmr)
 
 ### Features
 
@@ -15,7 +17,7 @@ Product website:
 ## Install:
 
 ```
-python3 -m pip install pybmr
+python3 -m pip install bmr-hc64-client
 ```
 
 ## Usage examples
@@ -23,9 +25,9 @@ python3 -m pip install pybmr
 ### Create connection
 
 ```
-from pybmr import pybmr
+from bmr_hc64_client import Bmr
 
-bmr = pybmr.Bmr("http://192.168.1.5/", "username, "password")
+bmr = Bmr("http://192.168.1.5/", "username, "password")
 ```
 
 ### Circuits
