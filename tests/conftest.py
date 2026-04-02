@@ -2,7 +2,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from pybmr import Bmr
+from bmr_hc64_client import Bmr
 
 
 def fakeserver(url, headers=None, data=None):

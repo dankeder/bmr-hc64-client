@@ -2,15 +2,15 @@
 # Tested with:
 #    BMR HC64 v2013
 
-from datetime import datetime, date
+import re
+from datetime import date, datetime
 from functools import wraps
 from hashlib import sha256
-import re
-from cachetools.func import ttl_cache, lru_cache
-from requests.adapters import HTTPAdapter
-from requests.packages.urllib3.util.retry import Retry
-from requests_toolbelt import sessions
+from typing import Any
 
+from cachetools.func import lru_cache, ttl_cache
+from requests.adapters import HTTPAdapter, Retry
+from requests_toolbelt import sessions
 
 HTTP_DEFAULT_TIMEOUT = 10  # seconds
 HTTP_DEFAULT_MAX_RETRIES = 10
@@ -26,11 +26,12 @@ class TimeoutHTTPAdapter(HTTPAdapter):
             del kwargs["timeout"]
         super().__init__(*args, **kwargs)
 
-    def send(self, request, **kwargs):
-        timeout = kwargs.get("timeout")
+    def send(
+        self, request, stream=False, timeout=None, verify=True, cert=None, proxies=None
+    ):
         if timeout is None:
-            kwargs["timeout"] = self.timeout
-        return super().send(request, **kwargs)
+            timeout = self.timeout
+        return super().send(request, stream, timeout, verify, cert, proxies)
 
 
 def authenticated(func):
@@ -447,7 +448,7 @@ class Bmr:
                 )
             )
         low_mode = match.groupdict()
-        result = {
+        result: dict[str, str | Any] = {
             "enabled": low_mode["start_datetime"] is not None,
             "temperature": int(low_mode["temperature"]),
         }
@@ -642,7 +643,6 @@ class Bmr:
             )
         return response.text == "1"
 
-
     @ttl_cache(maxsize=1, ttl=CACHE_DEFAULT_TTL)
     @authenticated
     def getNumOfRollerShutters(self) -> int:
@@ -660,7 +660,6 @@ class Bmr:
                 "Server returned status code {}".format(response.status_code)
             )
         return int(response.text)
-
 
     @ttl_cache(maxsize=1, ttl=CACHE_DEFAULT_TTL)
     @authenticated
@@ -682,7 +681,6 @@ class Bmr:
             response.text[i : i + 13].strip() for i in range(0, len(response.text), 13)
         ]
 
-
     @ttl_cache(maxsize=1, ttl=CACHE_DEFAULT_TTL)
     @authenticated
     def getWindSensorStatus(self):
@@ -701,10 +699,9 @@ class Bmr:
             )
         return response.text  # TODO not sure what to do with this
 
-
     @ttl_cache(maxsize=1, ttl=CACHE_DEFAULT_TTL)
     @authenticated
-    def getWholeRollerShutter(self, shutter_id:int) -> dict:
+    def getWholeRollerShutter(self, shutter_id: int) -> dict:
         """
         Get the status of a single roller shutter.
         Example API call:
@@ -720,7 +717,7 @@ class Bmr:
             raise Exception(
                 "Server returned status code {}".format(response.status_code)
             )
-        
+
         # TODO how is the response formatted?
         ret = {
             "name": response.text[1:14].strip(),
@@ -728,10 +725,9 @@ class Bmr:
             "tilt": int(response.text[15:17]),
         }
         return ret
-    
 
     @authenticated
-    def saveManualChange(self, shutter_id:int, pos:int, tilt:int) -> bool:
+    def saveManualChange(self, shutter_id: int, pos: int, tilt: int) -> bool:
         """
         Set shutter blind to a specific position.
 
@@ -758,7 +754,7 @@ class Bmr:
             assert 0 <= pos <= 100
             assert 0 <= tilt <= 100
 
-            bmr_pos:int = 1
+            bmr_pos: int = 1
             if pos > 90:
                 bmr_pos = 0
             elif pos > 45:
@@ -766,8 +762,10 @@ class Bmr:
             elif pos > 15:
                 bmr_pos = 2
 
-            bmr_tilt:int = int((100 - tilt) / 10)
-            headers = {"Content-Type": "application/x-www-form-urlencoded; charset=UTF-8"}
+            bmr_tilt: int = int((100 - tilt) / 10)
+            headers = {
+                "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8"
+            }
             data = {"manualChange": f"{shutter_id:02d}{bmr_pos:01d}{bmr_tilt:02d}"}
             print(data)
             response = self._http.post("/saveManualChange", headers=headers, data=data)
