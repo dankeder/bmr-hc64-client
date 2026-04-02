@@ -1,13 +1,17 @@
-push:
-	rsync -aHSvP --exclude '__pycache__/' ${RSYNC_ARGS} pybmr/ root@intel-02.lan:/mnt/k8s-develcraft-home-assistant/config/pybmr/
+build:
+	uv build
 
 test:
-	tox
+	uv run pytest -s -vv --cov bmr_hc64_client
 
-requirements.txt: requirements.in
-	pip-compile -U --output-file requirements.txt requirements.in;
+publish: build
+	uv publish
 
-test-requirements.txt: test-requirements.in
-	pip-compile -U --output-file test-requirements.txt test-requirements.in;
+clean:
+	rm -rf ./dist/
 
-.PHONY: test install uninstall
+# TODO: Remove when not needed
+# push:
+# 	rsync -aHSvP --exclude '__pycache__/' ${RSYNC_ARGS} src/ root@intel-02.lan:/mnt/k8s-develcraft-home-assistant/config/bmr_hc64_client/
+
+.PHONY: build test publish clean push
